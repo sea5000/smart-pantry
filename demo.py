@@ -23,8 +23,8 @@ for day in range(1, 4):
     for item in ["milk", "eggs"]:
         print(f"day {day}: {item} -> {p.reorder('anna', item)}")
     for case_id in list(p.queue.pending):
-        p.queue.approve(case_id, reviewer="demo-reviewer", reason="checked the shelf")
-        print(f"day {day}: case {case_id} approved by a person")
+        p.queue.approve(case_id, reviewer="anna", reason="checked the shelf")
+        print(f"day {day}: case {case_id} approved by anna")
     for o in p.orders[delivered:]:  # orders arrive overnight
         p.add_stock(o["user"], o["item"], o["qty"])
     delivered = len(p.orders)

@@ -1,5 +1,7 @@
 import pytest
 
+from src.audit import pseudonym
+
 
 def test_unsure_item_waits_for_review(pantry):
     assert pantry.reorder("anna", "eggs") == "pending_review"
@@ -16,23 +18,23 @@ def test_approve_needs_a_reason(pantry):
     pantry.reorder("anna", "eggs")
     case_id = next(iter(pantry.queue.pending))
     with pytest.raises(ValueError):
-        pantry.queue.approve(case_id, reviewer="elisabed", reason="  ")
+        pantry.queue.approve(case_id, reviewer="anna", reason="  ")
     assert pantry.orders == [] and case_id in pantry.queue.pending
 
 
 def test_approve_orders_and_logs_reviewer(pantry):
     pantry.reorder("anna", "eggs")
     case_id = next(iter(pantry.queue.pending))
-    pantry.queue.approve(case_id, reviewer="elisabed", reason="baking this week")
+    pantry.queue.approve(case_id, reviewer="anna", reason="baking this week")
     assert pantry.orders == [{"user": "anna", "item": "eggs", "qty": 10}]
     last = pantry.log.entries()[-1]
-    assert last["action"] == "approved" and last["reviewer"] == "elisabed"
+    assert last["action"] == "approved" and last["reviewer"] == pseudonym("anna")
 
 
 def test_override_uses_human_qty_and_is_logged(pantry):
     pantry.reorder("anna", "eggs")
     case_id = next(iter(pantry.queue.pending))
-    pantry.queue.override(case_id, reviewer="elisabed", reason="only need a few", qty=4)
+    pantry.queue.override(case_id, reviewer="anna", reason="only need a few", qty=4)
     assert pantry.orders == [{"user": "anna", "item": "eggs", "qty": 4}]
     last = pantry.log.entries()[-1]
     assert last["action"] == "overridden" and last["output"] == 4
@@ -64,10 +66,10 @@ def test_sample_rate_is_roughly_right(tmp_path):
 
 
 @pytest.mark.parametrize("reviewer,reason,qty", [
-    ("   ", "fine", 4),        # blank reviewer
-    ("elisabed", 123, 4),     # reason not text
-    ("elisabed", "fine", -5), # negative order
-    ("elisabed", "fine", 1000),  # way over the cap
+    ("   ", "fine", 4),      # blank reviewer
+    ("anna", 123, 4),       # reason not text
+    ("anna", "fine", -5),   # negative order
+    ("anna", "fine", 1000), # way over the cap
 ])
 def test_bad_review_input_is_rejected(pantry, reviewer, reason, qty):
     pantry.reorder("anna", "eggs")
@@ -85,6 +87,24 @@ def test_review_log_hash_has_no_raw_name(pantry):
     pantry.reorder("anna", "eggs")
     case_id = next(iter(pantry.queue.pending))
     case = dict(pantry.queue.pending[case_id])
-    pantry.queue.approve(case_id, reviewer="elisabed", reason="baking")
+    pantry.queue.approve(case_id, reviewer="anna", reason="baking")
     plain = hashlib.sha256(json.dumps(case, sort_keys=True).encode()).hexdigest()
     assert pantry.log.entries()[-1]["input_hash"] != plain
+
+
+def test_reviewer_name_never_logged(pantry):
+    """The reviewer is a household user, so their name gets the same pseudonym treatment."""
+    pantry.reorder("anna", "eggs")
+    case_id = next(iter(pantry.queue.pending))
+    pantry.queue.approve(case_id, reviewer="anna", reason="baking")
+    assert "anna" not in pantry.log.path.read_text()
+
+
+def test_only_the_household_can_review(pantry):
+    pantry.reorder("anna", "eggs")
+    case_id = next(iter(pantry.queue.pending))
+    n = len(pantry.log.entries())
+    with pytest.raises(PermissionError):
+        pantry.queue.approve(case_id, reviewer="ben", reason="looks fine")
+    assert pantry.orders == [] and case_id in pantry.queue.pending
+    assert len(pantry.log.entries()) == n

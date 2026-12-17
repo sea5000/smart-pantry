@@ -53,7 +53,7 @@ class AuditLog:
             "input_hash": _hash(inputs),
             "output": output,
             "confidence": confidence,
-            "reviewer": reviewer,
+            "reviewer": pseudonym(reviewer) if reviewer else None,  # reviewers are users too
             "reason": reason,
             "retain_until": (date.today() + timedelta(days=RETAIN_DAYS)).isoformat(),
             "prev": old[-1]["hash"] if old else GENESIS,

@@ -23,7 +23,7 @@ def test_end_to_end(pantry):
     assert pantry.reorder("anna", "milk") == "ordered"
     assert pantry.reorder("anna", "eggs") == "pending_review"
     case_id = next(iter(pantry.queue.pending))
-    pantry.queue.approve(case_id, reviewer="elisabed", reason="baking this week")
+    pantry.queue.approve(case_id, reviewer="anna", reason="baking this week")
 
     assert [o["item"] for o in pantry.orders] == ["milk", "eggs"]
     assert pantry.log.verify_chain()

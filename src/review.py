@@ -1,5 +1,5 @@
-"""Human review queue: unsure suggestions, plus a random sample of sure ones, wait for a
-person, who must give a reason."""
+"""Human review queue: unsure suggestions, plus a random sample of sure ones, wait for the
+household user whose pantry it is. They must give a reason."""
 import itertools
 
 THRESHOLD = 0.7     # below this the model doesn't order on its own
@@ -39,6 +39,8 @@ class ReviewQueue:
     def _decide(self, case, action, qty, reviewer, reason):
         if not isinstance(reviewer, str) or not reviewer.strip():
             raise ValueError("reviewer is required")
+        if reviewer != case["user"]:
+            raise PermissionError("only the household can review its own orders")
         if not isinstance(reason, str) or not reason.strip():
             raise ValueError("reason is required")
         if not isinstance(qty, int) or not 0 <= qty <= MAX_QTY:
