@@ -27,6 +27,6 @@ def test_end_to_end(pantry):
 
     assert [o["item"] for o in pantry.orders] == ["milk", "eggs"]
     assert pantry.log.verify_chain()
-    data = json.loads(export_user_data(pantry, "anna"))
-    assert [d["action"] for d in data["decisions"]] == ["ordered", "pending_review", "approved"]
+    data = json.loads(export_user_data(pantry, "anna", requester="anna"))
+    assert [d["action"] for d in data["decisions"]] == ["ordered", "pending_review", "approved", "export"]
     assert len(data["orders"]) == 2

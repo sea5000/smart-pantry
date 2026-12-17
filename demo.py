@@ -30,4 +30,4 @@ for day in range(1, 4):
     delivered = len(p.orders)
 
 print("audit chain ok:", p.log.verify_chain())
-print(export_user_data(p, "anna"))
+print(export_user_data(p, "anna", requester="anna"))

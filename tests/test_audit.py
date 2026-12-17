@@ -1,3 +1,4 @@
+import hashlib
 import json
 
 import pytest
@@ -46,3 +47,34 @@ def test_no_key_no_logging(pantry, monkeypatch):
         pantry.reorder("anna", "milk")
     assert pantry.log.entries() == []
     assert pantry.orders == []  # unlogged decisions don't happen
+
+
+def test_cutting_last_entry_breaks_chain(pantry):
+    pantry.reorder("anna", "milk")
+    pantry.reorder("ben", "bread")
+    lines = pantry.log.path.read_text().splitlines()
+    pantry.log.path.write_text(lines[0] + "\n")
+    assert not pantry.log.verify_chain()
+
+
+def test_deleting_log_is_caught(pantry):
+    pantry.reorder("anna", "milk")
+    pantry.log.path.unlink()
+    assert not pantry.log.verify_chain()
+
+
+def test_rebuilt_chain_without_key_is_caught(pantry):
+    """Attacker edits an order and recomputes every hash, but doesn't have the key."""
+    pantry.reorder("anna", "milk")
+    pantry.reorder("ben", "bread")
+    prev, out = "0" * 64, []
+    for e in pantry.log.entries():
+        e["output"] = 50 if e["output"] == 5 else e["output"]
+        e["prev"] = prev
+        body = {k: v for k, v in e.items() if k != "hash"}
+        e["hash"] = hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
+        prev = e["hash"]
+        out.append(json.dumps(e))
+    pantry.log.path.write_text("\n".join(out) + "\n")
+    pantry.log.head.write_text(json.dumps({"hash": prev, "count": len(out)}))
+    assert not pantry.log.verify_chain()

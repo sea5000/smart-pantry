@@ -3,6 +3,15 @@ import pytest
 from src.pantry import Pantry
 
 
+class FixedRng:
+    """Stands in for random.Random so sampling is predictable in tests."""
+    def __init__(self, value):
+        self.value = value
+
+    def random(self):
+        return self.value
+
+
 @pytest.fixture(autouse=True)
 def audit_key(monkeypatch):
     monkeypatch.setenv("AUDIT_KEY", "test-key-not-secret")
@@ -10,7 +19,7 @@ def audit_key(monkeypatch):
 
 @pytest.fixture
 def pantry(tmp_path):
-    p = Pantry(tmp_path / "audit.jsonl")
+    p = Pantry(tmp_path / "audit.jsonl", rng=FixedRng(1.0))  # 1.0 = never sampled
     # anna: milk has 6 days of history (sure), eggs only 1 (unsure)
     p.add_stock("anna", "milk", 8)
     for _ in range(6):
