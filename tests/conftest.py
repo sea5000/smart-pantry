@@ -3,9 +3,14 @@ import pytest
 from src.pantry import Pantry
 
 
+@pytest.fixture(autouse=True)
+def audit_key(monkeypatch):
+    monkeypatch.setenv("AUDIT_KEY", "test-key-not-secret")
+
+
 @pytest.fixture
-def pantry():
-    p = Pantry()
+def pantry(tmp_path):
+    p = Pantry(tmp_path / "audit.jsonl")
     # anna: milk has 6 days of history (sure), eggs only 1 (unsure)
     p.add_stock("anna", "milk", 8)
     for _ in range(6):
