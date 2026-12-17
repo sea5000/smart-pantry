@@ -30,4 +30,6 @@ def pantry(tmp_path):
     p.add_stock("ben", "bread", 2)
     for _ in range(5):
         p.use("ben", "bread", 1)
+    p.add_stock("ben", "jam", 0)
+    p.use("ben", "jam", 1)  # one use, so jam is unsure and lands in review
     return p

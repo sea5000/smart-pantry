@@ -19,8 +19,9 @@ def test_export_has_all_of_users_data(pantry):
 def test_export_has_nothing_of_other_users(pantry):
     pantry.reorder("anna", "milk")
     pantry.reorder("ben", "bread")
+    assert pantry.reorder("ben", "jam") == "pending_review"  # ben has a case waiting too
     text = export_user_data(pantry, "anna", requester="anna")
-    assert "ben" not in text and "bread" not in text
+    assert "ben" not in text and "bread" not in text and "jam" not in text
     assert pseudonym("ben") not in text
 
 
